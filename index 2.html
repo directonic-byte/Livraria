@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="pt-PT">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Estante">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<title>A minha estante</title>
+<meta name="claude:search" content="App de leitura para telemóvel. Sugestões de livros por tipo, favoritos, lista de livros para ler e já lidos, livros adicionados à mão e cópia de segurança.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+/* uma coluna, separadores fixos em baixo, cada livro com a sua lombada */
+:root{--bg:#f6f6f9;--card:#fff;--ink:#1c2138;--muted:#5a667c;--line:#d8dee8;--acc:#a3173a;--on:#fff;--fav:#b4235a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1624;--card:#19233a;--ink:#e8edf6;--muted:#9fabc2;--line:#2c3852;--acc:#ff8fa8;--on:#0f1624;--fav:#ff7fac;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1624;--card:#19233a;--ink:#e8edf6;--muted:#9fabc2;--line:#2c3852;--acc:#ff8fa8;--on:#0f1624;--fav:#ff7fac;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 Inter,-apple-system,system-ui,sans-serif}
+main{max-width:620px;margin:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 100px}
+h1,h3{letter-spacing:-.02em;margin:0}
+h1{font-size:28px;margin-bottom:12px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:40px}
+button[aria-pressed="true"]{background:var(--acc);color:var(--on);border-color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input,select,textarea{box-sizing:border-box;width:100%;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px}
+.chips button{white-space:nowrap}
+.book{display:flex;gap:12px;background:var(--card);border-radius:10px;padding:12px;margin-bottom:10px}
+.spine{width:14px;flex:none;border-radius:3px}
+.info{flex:1;min-width:0}
+h3{font-size:17px;overflow-wrap:anywhere}
+.info p{margin:2px 0 8px;color:var(--muted);font-size:14px}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.acts button{font-size:14px;padding:6px 10px}
+.acts .fav[aria-pressed="true"]{background:var(--fav);border-color:var(--fav)}
+.info .desc{color:var(--ink);font-size:15px}
+.empty,.note{color:var(--muted)}
+nav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(6,1fr);background:var(--card);border-top:1px solid var(--line);padding:6px max(4px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px))}
+nav button{border:0;background:none;font-size:12px;padding:6px 2px}
+nav b{display:block;font-size:18px}
+#warn{color:var(--fav)}
+h1{font-size:34px;font-weight:800}
+select,input,textarea{border-radius:22px;padding:13px 18px}
+textarea{border-radius:16px}
+.book{border:0;border-radius:18px;gap:14px;box-shadow:0 2px 10px #1c213812}
+.cover{position:relative;width:76px;height:114px;flex:none;align-self:flex-start;border-radius:8px;overflow:hidden;color:#fff;display:flex;flex-direction:column;justify-content:space-between;text-align:center;padding:8px 3px;box-sizing:border-box}
+.cover b{font-size:10px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.cover span{font-size:8px;text-transform:uppercase;letter-spacing:.05em;opacity:.85}
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+h3{font-size:17px;font-weight:700}
+.genre{font-weight:600;color:color-mix(in srgb,var(--g) 75%,var(--ink))}
+.acts{gap:2px;flex-wrap:wrap}
+.acts button{display:inline-flex;align-items:center;gap:3px;border:0;background:none;border-radius:20px;padding:6px 5px;font-size:12px;min-height:36px;white-space:nowrap}
+.acts svg{width:15px;height:15px}
+.acts button[aria-pressed="true"],.acts .fav[aria-pressed="true"]{background:var(--g);color:#fff}
+.acts button[aria-pressed="true"] svg.heart{fill:currentColor}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+nav svg{display:block;margin:0 auto 4px;width:22px;height:22px}
+nav button[aria-pressed="true"]{background:none;color:var(--acc);font-weight:700}
+nav button{white-space:nowrap;font-size:11px}
+</style>
+<main>
+<h1 id="h"></h1>
+<p id="warn" hidden>Este navegador não está a deixar guardar, por isso as escolhas perdem-se ao fechar</p>
+<div id="view"></div>
+</main>
+<nav id="nav"></nav>
+<script>
+const CAT={"Romance": ["Orgulho e Preconceito|Jane Austen|Elizabeth Bennet é espirituosa e não se deixa impressionar pelo orgulhoso Sr. Darcy. Entre bailes, visitas e pressões para casar bem, os dois são obrigados a rever o que julgam um do outro", "O Amor nos Tempos de Cólera|Gabriel García Márquez|Florentino Ariza apaixona-se por Fermina Daza quando ambos são jovens, mas ela escolhe outro caminho. Um retrato de uma espera de décadas, nas Caraíbas, entre a paixão e a velhice", "Pessoas Normais|Sally Rooney|Connell e Marianne vêm de mundos sociais diferentes na mesma pequena cidade irlandesa. Da escola à universidade, a relação muda várias vezes sem nunca desaparecer", "Um Dia|David Nicholls|Emma e Dexter conhecem-se na noite em que terminam o curso. O livro volta a eles no mesmo dia de cada ano e mostra como a vida e a amizade mudam", "Jane Eyre|Charlotte Brontë|Uma órfã de carácter firme torna-se precetora em Thornfield Hall. Ali aproxima-se do patrão, numa casa onde há coisas por explicar", "A Sombra do Vento|Carlos Ruiz Zafón|Na Barcelona do pós-guerra, Daniel escolhe um livro num cemitério de livros esquecidos. Ao procurar o autor, descobre que alguém anda a destruir toda a sua obra", "Persuasão|Jane Austen|Anne Elliot foi convencida a recusar o homem que amava. Anos depois, ele regressa com outra posição e os dois voltam a cruzar-se", "O Monte dos Vendavais|Emily Brontë|Nas charnecas inglesas, a ligação entre Catherine e Heathcliff marca duas famílias. Uma história intensa sobre obsessão, classe e vingança", "Como Água para Chocolate|Laura Esquivel|No México, Tita está proibida de casar por ser a filha mais nova. É na cozinha que os seus sentimentos encontram saída, com efeitos em quem come", "Norwegian Wood|Haruki Murakami|Em Tóquio, nos anos 60, um estudante recorda os amores e perdas da juventude. Um romance calmo e melancólico sobre crescer", "A Rapariga que Roubava Livros|Markus Zusak|Na Alemanha nazi, uma menina acolhida por uma nova família encontra refúgio nos livros. A narradora é a própria Morte", "Sensibilidade e Bom Senso|Jane Austen|Duas irmãs de feitios opostos enfrentam o amor e as dificuldades de dinheiro. Uma guia-se pela razão, a outra pela emoção", "Emma|Jane Austen|Uma jovem confiante gosta de arranjar casamentos alheios. Os seus planos nem sempre correm como imagina", "O Diário da Nossa Paixão|Nicholas Sparks|Um homem lê a uma mulher a história de dois jovens separados pela família. Um romance sentimental sobre a memória", "Viver Depois de Ti|Jojo Moyes|Lou aceita cuidar de Will, que ficou tetraplégico. A convivência muda os dois", "Chama-me pelo Teu Nome|André Aciman|Num verão em Itália, um adolescente aproxima-se do hóspede do pai. Íntimo e nostálgico", "Outlander|Diana Gabaldon|Uma enfermeira dos anos 40 vê-se de repente na Escócia do século XVIII. Romance, história e aventura"], "Policial": ["Um Crime no Expresso do Oriente|Agatha Christie|O comboio fica parado pela neve e um passageiro é encontrado morto. Hercule Poirot tem de ouvir um grupo fechado de suspeitos, cada um com a sua versão", "As Dez Figuras Negras|Agatha Christie|Dez pessoas sem ligação aparente são convidadas para uma ilha. O anfitrião não aparece e o passado de cada uma começa a ser posto em causa", "Em Parte Incerta|Gillian Flynn|No dia do quinto aniversário de casamento, Amy desaparece. A história alterna entre o marido e o diário dela, e nada é tão simples como parece", "Os Homens que Odeiam as Mulheres|Stieg Larsson|Um jornalista em desgraça é contratado para investigar o desaparecimento de uma jovem, há quarenta anos. Conta com a ajuda de Lisbeth Salander, uma hacker pouco convencional", "A Paciente Silenciosa|Alex Michaelides|Uma pintora é acusada de matar o marido e deixa de falar. Um psicoterapeuta fica decidido a perceber o que aconteceu", "O Nome da Rosa|Umberto Eco|Numa abadia do século XIV, um frade e o seu noviço investigam mortes estranhas. Mistério, história e debate de ideias em torno de uma biblioteca", "A Criada|Freida McFadden|Millie tem um passado que quer esconder e aceita trabalhar como empregada interna numa casa de luxo. A patroa comporta-se de forma cada vez mais estranha", "Rebecca|Daphne du Maurier|Uma jovem casa com um viúvo e muda-se para a mansão de Manderley. A memória da primeira mulher parece estar em todo o lado", "O Silêncio dos Inocentes|Thomas Harris|Uma estagiária do FBI procura a ajuda de um preso perigoso e brilhante para apanhar outro assassino. Tenso e sombrio", "O Código Da Vinci|Dan Brown|Um assassinato no Louvre lança um professor de simbologia numa corrida por pistas escondidas. Ritmo rápido e muitos enigmas", "O Cão dos Baskervilles|Arthur Conan Doyle|Uma lenda sobre um cão monstruoso assombra uma família. Sherlock Holmes e Watson investigam nos pântanos de Devon", "Crime no Nilo|Agatha Christie|Um cruzeiro no Egito acaba em morte. Poirot está a bordo e há vários passageiros com motivos", "O Assassinato de Roger Ackroyd|Agatha Christie|Numa aldeia inglesa, um homem rico é morto em casa. Um dos policiais mais discutidos da autora", "Um Estudo em Vermelho|Arthur Conan Doyle|O primeiro caso de Sherlock Holmes e Watson. Começa com um corpo numa casa vazia", "A Rapariga no Comboio|Paula Hawkins|Da janela do comboio, Rachel observa um casal que imagina feliz. Um dia vê algo que a inquieta", "O Homem de Giz|C. J. Tudor|Desenhos a giz marcaram a infância de um grupo de amigos. Décadas depois, voltam a aparecer", "Shutter Island|Dennis Lehane|Um agente federal investiga um desaparecimento num hospital psiquiátrico numa ilha. Ambiente pesado"], "Fantasia": ["O Hobbit|J. R. R. Tolkien|Bilbo vive sossegado até um feiticeiro e um grupo de anões lhe baterem à porta. A viagem para recuperar um tesouro muda-o mais do que esperava", "O Nome do Vento|Patrick Rothfuss|Kvothe, agora um estalajadeiro discreto, conta a sua vida a um cronista. Da infância itinerante à universidade onde se aprende magia", "Harry Potter e a Pedra Filosofal|J. K. Rowling|Harry descobre aos onze anos que é feiticeiro. Em Hogwarts encontra amigos, aulas invulgares e um segredo guardado na escola", "O Leão, a Feiticeira e o Guarda-Roupa|C. S. Lewis|Quatro irmãos entram em Nárnia através de um guarda-roupa. Encontram um país preso num inverno sem fim", "A Guerra dos Tronos|George R. R. Martin|Várias famílias disputam o poder num reino onde os invernos duram anos. Muitas personagens, intriga política e uma ameaça a norte", "Circe|Madeline Miller|A filha de um deus é exilada numa ilha e aprende feitiçaria. A mitologia grega contada pela voz de uma mulher", "A Irmandade do Anel|J. R. R. Tolkien|Um jovem hobbit herda um anel com um poder terrível. Com um grupo de companheiros, parte numa viagem para o afastar do inimigo", "A História Interminável|Michael Ende|Um rapaz tímido lê um livro sobre um reino ameaçado pelo Nada. A leitura torna-se cada vez menos uma simples leitura", "O Aprendiz de Assassino|Robin Hobb|O filho ilegítimo de um príncipe cresce na corte e é treinado em segredo. Um começo de saga lento e rico em personagens", "Coraline|Neil Gaiman|Uma menina encontra uma porta para uma casa igual à sua, onde tudo parece melhor. Curto, estranho e inquietante", "Uma Corte de Espinhos e Rosas|Sarah J. Maas|Uma caçadora é levada para o reino das fadas depois de matar um lobo. Fantasia com romance e perigo", "As Duas Torres|J. R. R. Tolkien|Segundo volume de O Senhor dos Anéis. Lê primeiro A Irmandade do Anel", "Mistborn: O Império Final|Brandon Sanderson|Num império opressivo, um grupo planeia derrubar o governante. A magia funciona através de metais", "Good Omens|Terry Pratchett e Neil Gaiman|Um anjo e um demónio tentam adiar o fim do mundo. Muito humor", "A Bússola Dourada|Philip Pullman|Lyra vive num mundo onde cada pessoa tem um companheiro animal. Parte para norte à procura de um amigo", "Eragon|Christopher Paolini|Um rapaz do campo encontra uma pedra que é um ovo de dragão. Aventura clássica", "Quarta Asa|Rebecca Yarros|Uma jovem frágil é obrigada a entrar numa escola de cavaleiros de dragões. Ação e romance"], "Ficção científica": ["Duna|Frank Herbert|Um jovem herdeiro muda-se para um planeta deserto, única origem de uma substância preciosa. Política, ecologia e profecia numa grande saga", "1984|George Orwell|Num Estado que vigia tudo, Winston trabalha a reescrever o passado. Começar a pensar por si é o maior risco", "Admirável Mundo Novo|Aldous Huxley|Uma sociedade organizada para que ninguém sofra, à custa da liberdade. A chegada de alguém de fora põe o sistema em causa", "Fahrenheit 451|Ray Bradbury|Montag é bombeiro num mundo onde os bombeiros queimam livros. Uma conversa com uma vizinha fá-lo duvidar", "A História de Uma Serva|Margaret Atwood|Num regime religioso e autoritário, as mulheres perdem os seus direitos. Defred narra o quotidiano e a memória do que existia antes", "Projeto Hail Mary|Andy Weir|Um homem acorda numa nave sem se lembrar de quem é. Aos poucos percebe que o futuro da Terra depende dele", "O Marciano|Andy Weir|Um astronauta fica sozinho em Marte depois de uma missão abortada. Sobrevive com ciência, improviso e sentido de humor", "Eu, Robô|Isaac Asimov|Contos ligados sobre robôs e as leis que os governam. Cada caso mostra uma falha ou um dilema inesperado", "Fundação|Isaac Asimov|Um matemático prevê a queda de um império galáctico. Um plano tenta encurtar os séculos de caos que se seguem", "Nunca Me Deixes|Kazuo Ishiguro|Três amigos crescem num colégio inglês aparentemente idílico. Aos poucos percebem para que foram criados", "Frankenstein|Mary Shelley|Um jovem cientista dá vida a uma criatura e rejeita-a. Uma reflexão sobre responsabilidade e solidão", "Solaris|Stanisław Lem|Numa estação sobre um planeta coberto por um oceano, a tripulação é assombrada pelo passado. Filosófico", "Ender: O Jogo Final|Orson Scott Card|Uma criança é treinada em jogos de guerra para enfrentar uma ameaça alienígena", "A Guerra dos Mundos|H. G. Wells|Marcianos chegam a Inglaterra. Um clássico da invasão alienígena", "A Máquina do Tempo|H. G. Wells|Um inventor viaja para um futuro muito distante. Curto e marcante", "Neuromancer|William Gibson|Um pirata informático é contratado para um último golpe. Obra central do cyberpunk", "À Boleia pela Galáxia|Douglas Adams|A Terra é demolida e Arthur Dent escapa por pouco. Comédia absurda"], "Portugueses": ["Memorial do Convento|José Saramago|Enquanto se constrói o Convento de Mafra, Baltasar e Blimunda vivem o seu amor. História e imaginação lado a lado", "Ensaio sobre a Cegueira|José Saramago|Uma cegueira branca espalha-se sem explicação. O livro observa o que acontece à sociedade quando as regras caem", "Os Maias|Eça de Queirós|A história de uma família ao longo de gerações e a Lisboa do século XIX. Ironia social e um amor marcante", "Livro do Desassossego|Fernando Pessoa|Fragmentos atribuídos a Bernardo Soares, ajudante de guarda-livros. Para ler aos poucos, sem ordem obrigatória", "A Sibila|Agustina Bessa-Luís|Uma mulher de forte personalidade governa a casa e a família no Norte rural. Um retrato psicológico denso", "O Retorno|Dulce Maria Cardoso|Em 1975, um adolescente deixa Angola e chega a Lisboa com a família. A narração é próxima e direta", "Amor de Perdição|Camilo Castelo Branco|Dois jovens de famílias inimigas apaixonam-se. Um clássico do romantismo português", "O Primo Basílio|Eça de Queirós|Com o marido fora, Luísa reencontra um primo da juventude. Uma crítica à burguesia lisboeta", "Para Sempre|Vergílio Ferreira|Um homem regressa à casa da infância e revê a sua vida. Introspetivo e poético", "Jerusalém|Gonçalo M. Tavares|Várias vidas cruzam-se numa noite. Um romance curto e duro sobre o mal e a loucura", "Galveias|José Luís Peixoto|Algo cai do céu numa vila alentejana. A partir daí conhecemos os habitantes e os seus segredos", "O Ano da Morte de Ricardo Reis|José Saramago|Ricardo Reis regressa a Lisboa em 1936. Entre a ficção e a História", "A Cidade e as Serras|Eça de Queirós|Um homem rodeado de modernidade em Paris redescobre o campo português", "Viagens na Minha Terra|Almeida Garrett|Uma viagem de Lisboa a Santarém serve de mote para digressões e uma história de amor", "Aparição|Vergílio Ferreira|Um professor chega a Évora e interroga o sentido da existência", "A Máquina de Fazer Espanhóis|Valter Hugo Mãe|Um viúvo idoso vai viver para um lar. Sobre velhice, memória e amizade", "Equador|Miguel Sousa Tavares|No início do século XX, um lisboeta é enviado para governar São Tomé"], "Clássicos": ["Crime e Castigo|Fiódor Dostoiévski|Um estudante sem dinheiro convence-se de que pode estar acima da lei. Depois do crime, é a consciência que o persegue", "Cem Anos de Solidão|Gabriel García Márquez|A família Buendía ao longo de várias gerações na aldeia de Macondo. O extraordinário surge como parte do quotidiano", "Dom Quixote|Miguel de Cervantes|Um fidalgo lê tantos romances de cavalaria que parte em busca de aventuras. Com Sancho Pança a seu lado, entre o humor e a ternura", "Anna Karénina|Lev Tolstói|Uma mulher casada apaixona-se e desafia a sociedade russa. Em paralelo, outro homem procura um sentido para a vida", "O Grande Gatsby|F. Scott Fitzgerald|Nos anos 20, um milionário dá festas enormes com um objetivo pessoal. Um olhar sobre o dinheiro e as ilusões", "O Principezinho|Antoine de Saint-Exupéry|Um aviador perdido no deserto conhece um menino vindo de outro planeta. Uma fábula sobre amizade e o que importa", "O Retrato de Dorian Gray|Oscar Wilde|Um jovem deseja que o seu retrato envelheça em vez dele. Beleza, vaidade e consequências", "O Velho e o Mar|Ernest Hemingway|Um pescador cubano há muito sem sorte enfrenta um peixe enorme. Curto e sobre a persistência", "A Metamorfose|Franz Kafka|Gregor acorda transformado num inseto. A família tem de lidar com a mudança", "Os Miseráveis|Victor Hugo|Um antigo condenado tenta refazer a vida enquanto é perseguido por um inspetor. Um grande retrato de França", "Guerra e Paz|Lev Tolstói|Famílias russas atravessam as guerras napoleónicas. Longo e muito rico", "Madame Bovary|Gustave Flaubert|Uma mulher sonha com uma vida mais intensa do que o casamento lhe dá", "O Conde de Monte Cristo|Alexandre Dumas|Preso injustamente, um jovem marinheiro planeia o ajuste de contas. Grande aventura", "Moby Dick|Herman Melville|Um capitão obcecado persegue uma baleia branca", "Odisseia|Homero|Ulisses tenta regressar a casa depois da guerra de Troia", "O Processo|Franz Kafka|Um homem é acusado sem saber de quê. Uma burocracia sem saída"], "Não ficção": ["Sapiens|Yuval Noah Harari|Uma visão ampla da história humana, da pré-história ao presente. Levanta muitas perguntas, algumas discutidas por historiadores", "Factfulness|Hans Rosling|Com dados, o autor mostra que muitas ideias sobre o mundo estão desatualizadas. Ensina a ler números com calma", "Breve História do Tempo|Stephen Hawking|O universo, o tempo e os buracos negros explicados ao grande público. Curto, mas exige atenção", "Diário de Anne Frank|Anne Frank|Uma jovem judia escreve durante o tempo escondida em Amesterdão. Íntimo, lúcido e muito humano", "Se Isto É um Homem|Primo Levi|Testemunho do autor sobre Auschwitz. Sóbrio e essencial", "Pensar, Depressa e Devagar|Daniel Kahneman|Explica os dois modos como pensamos e os erros que daí resultam. Muitos exemplos do dia a dia", "Uma Breve História de Quase Tudo|Bill Bryson|A ciência e quem a fez, contadas com curiosidade e humor. Da origem do universo à vida na Terra", "Cosmos|Carl Sagan|Uma viagem pela astronomia e pela história da ciência. Acessível e inspirador", "O Poder dos Introvertidos|Susan Cain|Sobre as qualidades das pessoas reservadas num mundo que valoriza quem fala alto", "Homo Deus|Yuval Noah Harari|Ideias sobre o que pode ser o futuro da humanidade. Especulativo", "Educada|Tara Westover|Memórias de quem cresceu sem escola numa família isolada e chegou à universidade", "A Sangue Frio|Truman Capote|Reconstituição de um crime real nos Estados Unidos. Jornalismo com ritmo de romance", "Becoming: A Minha História|Michelle Obama|Memórias da infância em Chicago aos anos na Casa Branca", "Armas, Germes e Aço|Jared Diamond|Porque é que algumas sociedades se expandiram mais do que outras. Tese debatida"], "Crescimento pessoal": ["Hábitos Atómicos|James Clear|Método para criar bons hábitos com pequenas mudanças. Foca-se no ambiente e na repetição, com passos práticos", "O Poder do Hábito|Charles Duhigg|Explica como se formam os hábitos em pessoas e empresas. Usa casos reais para mostrar como mudar", "Os 7 Hábitos das Pessoas Altamente Eficazes|Stephen R. Covey|Princípios para organizar a vida pessoal e profissional. Começa pela responsabilidade e pelas prioridades", "Essencialismo|Greg McKeown|Ensina a escolher o que importa e a recusar o resto. Útil para quem tem a agenda cheia", "O Homem em Busca de um Sentido|Viktor E. Frankl|Um psiquiatra relata a experiência nos campos e o que aprendeu sobre o sentido da vida", "Trabalho Focado|Cal Newport|Defende períodos de concentração sem distrações. Propõe regras concretas para os proteger", "Mindset|Carol S. Dweck|Distingue a ideia de que as capacidades são fixas da de que se desenvolvem. Aplica-a à escola, trabalho e relações", "A Coragem de Não Agradar|Ichiro Kishimi e Fumitake Koga|Um diálogo entre um jovem e um filósofo, inspirado em Alfred Adler. Sobre liberdade e relações", "Os Quatro Acordos|Don Miguel Ruiz|Quatro regras simples sobre a palavra, as suposições e o esforço. Leitura curta", "Como Fazer Amigos e Influenciar Pessoas|Dale Carnegie|Conselhos clássicos sobre comunicação e relações", "A Arte Subtil de Saber Dizer Que Se F*da|Mark Manson|Sobre escolher com o que vale a pena preocupar-se. Tom direto", "Pai Rico, Pai Pobre|Robert T. Kiyosaki|Ideias sobre dinheiro e ativos. Os conselhos são discutidos, lê com sentido crítico", "Ikigai|Héctor García e Francesc Miralles|Um olhar sobre o propósito de vida inspirado no Japão", "O Poder do Agora|Eckhart Tolle|Reflexões sobre viver o momento presente. Tom espiritual", "Comece pelo Porquê|Simon Sinek|Porque algumas organizações inspiram mais. Parte do propósito"], "Outros": []};
+const TOP={"Bertrand": [{"t": "Murdoku: 80 Crimes para Resolver", "a": "Manuel Garand", "g": "Outros", "d": "Livro de passatempos com 80 casos de crime para resolver por dedução. Não é um romance"}, {"t": "Dia da Debulha", "a": "Rebecca Yarros", "g": "Fantasia", "d": "Sinopse ainda não confirmada. Vê a contracapa antes de decidir"}, {"t": "O Palácio das Lágrimas", "a": "José Rodrigues dos Santos", "g": "Policial", "d": "Sinopse ainda não confirmada. Vê a contracapa antes de decidir"}, {"t": "O Século dos Imbecis", "a": "Valter Hugo Mãe", "g": "Portugueses", "d": "Um marquês ganha lucidez quando sobe uma montanha e perde-a quando desce. À volta, uma vila prefere vê-lo cá em baixo"}, {"t": "Ser Mulher da Cabeça ao Sexo", "a": "Tânia Graça", "g": "Não ficção", "d": "Não ficção sobre a mulher e a sexualidade"}, {"t": "O Pacto", "a": "Elle Kennedy", "g": "Romance", "d": "Romance universitário: uma estudante e um jogador de hóquei fazem um acordo que convém aos dois"}, {"t": "O Jantar", "a": "Freida McFadden", "g": "Policial", "d": "Sinopse ainda não confirmada. Vê a contracapa antes de decidir"}, {"t": "A Bruxa", "a": "Freida McFadden", "g": "Policial", "d": "Sinopse ainda não confirmada. Vê a contracapa antes de decidir"}, {"t": "As Flores que o Inverno Deixou", "a": "Raul Minh'alma", "g": "Romance", "d": "Sinopse ainda não confirmada. Vê a contracapa antes de decidir"}, {"t": "Querida Debbie", "a": "Freida McFadden", "g": "Policial", "d": "Uma mulher habituada a aconselhar os outros começa a tratar dos próprios problemas à sua maneira"}], "Wook": [{"t": "Murdoku: 80 Crimes para Resolver", "a": "Manuel Garand", "g": "Outros", "d": "Livro de passatempos com 80 casos de crime para resolver por dedução. Não é um romance"}, {"t": "As Flores que o Inverno Deixou", "a": "Raul Minh'alma", "g": "Romance", "d": "Sinopse ainda não confirmada. Vê a contracapa antes de decidir"}, {"t": "Dia da Debulha", "a": "Rebecca Yarros", "g": "Fantasia", "d": "Sinopse ainda não confirmada. Vê a contracapa antes de decidir"}, {"t": "A Tartaruga que Não Desistiu", "a": "Rachel Bright e Jim Field", "g": "Outros", "d": "Livro infantil ilustrado"}, {"t": "O Palácio das Lágrimas", "a": "José Rodrigues dos Santos", "g": "Policial", "d": "Sinopse ainda não confirmada. Vê a contracapa antes de decidir"}, {"t": "Querida Debbie", "a": "Freida McFadden", "g": "Policial", "d": "Uma mulher habituada a aconselhar os outros começa a tratar dos próprios problemas à sua maneira"}, {"t": "Corte de Harmonias Desfeitas", "a": "Sarah J. Maas", "g": "Fantasia", "d": "Sinopse ainda não confirmada. Vê a contracapa antes de decidir"}, {"t": "O Pacto", "a": "Elle Kennedy", "g": "Romance", "d": "Romance universitário: uma estudante e um jogador de hóquei fazem um acordo que convém aos dois"}, {"t": "O Século dos Imbecis", "a": "Valter Hugo Mãe", "g": "Portugueses", "d": "Um marquês ganha lucidez quando sobe uma montanha e perde-a quando desce. À volta, uma vila prefere vê-lo cá em baixo"}, {"t": "O Hospital de Alfaces", "a": "Pedro Chagas Freitas", "g": "Romance", "d": "Livro ligado à experiência da doença de um filho"}]};
+const ICON={sug:'<circle cx="12" cy="12" r="9"/><path d="M16 8l-2.5 5.5L8 16l2.5-5.5z"/>',top:'<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/>',fav:'<path d="M12 20S3.5 15 3.5 9A4.5 4.5 0 0112 6.6 4.5 4.5 0 0120.500 9c0 6-8.500 11-8.500 11z"/>',want:'<path d="M6 3h12v18l-6-4-6 4z"/>',read:'<circle cx="12" cy="12" r="9"/><path d="M8 12.500l3 3 5-6"/>',more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'};
+function icon(k){const v=document.createElement("span");v.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"'+(k==="fav"?' class="heart"':"")+'>'+ICON[k]+'</svg>';return v.firstChild||v}
+const TYPES=Object.keys(CAT),COL=["#b4235a","#2f4858","#5b3f8c","#0f6f7e","#2e7d4f","#94560f","#3f559e","#66751f","#5a667c"];
+const TABS=[["sug","✦","Sugestões"],["top","★","Top 2026"],["fav","♥","Favoritos"],["want","☐","Quero ler"],["read","✓","Já li"],["more","⋯","Mais"]];
+const KEY="estante.v1";
+let S={books:{},own:[]},tab="sug",type="",shop="Bertrand",q="",found=[],ai=null,msg="",busy=false,W={q:"",g:"",list:[],page:0,total:0,busy:false,err:""};
+const $=id=>document.getElementById(id);
+function valid(d){return d&&typeof d.books==="object"&&d.books&&Array.isArray(d.own)&&d.own.every(b=>b&&typeof b.t==="string"&&typeof b.a==="string"&&typeof b.g==="string")}
+try{const d=JSON.parse(localStorage.getItem(KEY));if(valid(d))S=d}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));$("warn").hidden=true}catch(e){$("warn").hidden=false}}
+const all=()=>TYPES.flatMap(g=>CAT[g].map(s=>{const[t,a,d]=s.split("|");return{t,a,g,d}})).concat(S.own).concat(Object.values(TOP).flat()).filter((b,i,l)=>l.findIndex(o=>id(o)===id(b))===i);
+const id=b=>b.t+"|"+b.a;
+function el(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
+function btn(text,on,fn,cls){const b=el("button",text,cls);b.type="button";if(on!=null)b.setAttribute("aria-pressed",on);b.onclick=fn;return b}
+function set(b,patch){if(!all().some(o=>id(o)===id(b)))S.own.push({t:b.t,a:b.a,g:b.g,d:b.d,img:b.img});const k=id(b),v=Object.assign({},S.books[k],patch);if(!v.fav&&!v.st)delete S.books[k];else S.books[k]=v;save();render()}
+function card(b){
+  const v=S.books[id(b)]||{},c=el("article",null,"book"),s=el("div",null,"cover"),i=el("div",null,"info"),a=el("div",null,"acts");
+  const col=COL[TYPES.indexOf(b.g)]||COL[8];c.style.setProperty("--g",col);s.style.background=col;
+  s.append(el("b",b.t),el("span",b.a));
+  if(b.img){const im=el("img");im.alt="";im.loading="lazy";im.onerror=()=>im.remove();im.src=b.img;s.append(im)}
+  a.append(btn("Favorito",!!v.fav,()=>set(b,{fav:!v.fav}),"fav"),
+    btn("Quero ler",v.st==="want",()=>set(b,{st:v.st==="want"?"":"want"})),
+    btn("Já li",v.st==="read",()=>set(b,{st:v.st==="read"?"":"read"})));
+  ["fav","want","read"].forEach((k,n)=>a.children[n].prepend(icon(k)));
+  if(S.own.some(o=>id(o)===id(b))){
+    const d=btn("Apagar",null,()=>{if(d.dataset.sure){S.own=S.own.filter(o=>id(o)!==id(b));delete S.books[id(b)];save();render()}else{d.dataset.sure=1;d.textContent="Confirmar?"}});
+    a.append(d)}
+  i.append(el("h3",(b.rank?b.rank+". ":"")+b.t),meta(b));if(b.d)i.append(el("p",b.d,"desc"));i.append(a);c.append(s,i);return c}
+function meta(b){const p=el("p",b.a+" · ");p.append(el("span",b.g,"genre"));return p}
+function render(){
+  const y=scrollY,view=$("view");
+  view.textContent="";
+  $("h").textContent=TABS.find(t=>t[0]===tab)[2];
+  $("nav").textContent="";
+  TABS.forEach(([k,ic,n])=>{const b=btn("",tab===k,()=>{tab=k;render();scrollTo(0,0)});b.append(icon(k),n);$("nav").append(b)});
+  if(tab==="more"){more(view)}
+  else{
+    const sel=field("select","Género");
+    [["","Todos os géneros"],...TYPES.map(g=>[g,g])].forEach(([v,n])=>{const o=el("option",n);o.value=v;sel.append(o)});
+    sel.value=type;sel.onchange=()=>{type=sel.value;render()};
+    view.append(sel);
+    if(tab==="top"){const r=el("div",null,"chips");Object.keys(TOP).forEach(k=>r.append(btn(k,k===shop,()=>{shop=k;render()})));view.append(r,el("p",shop==="Wook"?"10 mais vendidos de 2026 na Wook, lista de 19 de novembro":"10 primeiros da lista de 2026 da Bertrand, consultada a 30 de dezembro","note"))}
+    const search=field("input","Procurar","Procurar por título, autor ou tema"),box=el("div");
+    search.type="search";search.value=q;view.append(search,box);
+    const draw=()=>{box.textContent="";
+    let list=tab==="top"?TOP[shop].map((b,i)=>Object.assign({rank:i+1},b)).filter(b=>!type||b.g===type):all().filter(b=>{if(type&&b.g!==type)return false;if(tab==="sug")return TYPES.includes(b.g)&&!S.own.some(o=>id(o)===id(b));const v=S.books[id(b)];return v&&(tab==="fav"?v.fav:v.st===tab)});
+    const n=norm(q.trim());
+    if(n)list=list.filter(b=>norm(b.t+" "+b.a+" "+(b.d||"")).includes(n));
+    if(!list.length)box.append(el("p",n?"Nada encontrado nesta lista":"Ainda não há livros aqui","empty"));
+    else box.append(el("p",list.length+(list.length===1?" livro":" livros"),"note"));
+    list.forEach(b=>box.append(card(b)));
+    if(tab==="sug"){world(box);extra(box)}};
+    search.oninput=()=>{q=search.value;draw()};
+    draw();
+  }
+  scrollTo(0,y)}
+const norm=x=>x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+async function ask(more){
+  const q0=q.trim(),g=type;
+  if(!q0){W.err="Escreve um título, autor ou tema na pesquisa";render();return}
+  const page=more?W.page+1:1;
+  if(!more)W={q:q0,g,list:[],page:0,total:0,busy:false,err:""};
+  const R=W;R.busy=true;R.err="";render();
+  try{
+    const res=await fetch("https://openlibrary.org/search.json?"+new URLSearchParams({q:q0,lang:"pt",limit:30,page,fields:"key,title,author_name,first_publish_year,cover_i,editions,editions.title,editions.language"}));
+    if(!res.ok)throw 0;
+    const d=await res.json();
+    R.page=page;R.total=d.numFound||0;
+    R.list=R.list.concat((d.docs||[]).filter(x=>x.title).map(x=>{const e=x.editions&&x.editions.docs&&x.editions.docs[0];
+      return{t:e&&e.title&&(e.language||[]).includes("por")?e.title:x.title,a:(x.author_name||["Autor desconhecido"])[0],g:g||"Outros",d:x.first_publish_year?"Primeira publicação em "+x.first_publish_year:"",key:x.key,img:Number.isInteger(x.cover_i)?"https://covers.openlibrary.org/b/id/"+x.cover_i+"-M.jpg":""}}));
+  }catch(e){R.err="Não foi possível contactar a base de dados. Verifica a ligação e tenta outra vez"}
+  R.busy=false;render()}
+function world(box){
+  const same=W.q&&W.q===q.trim()&&W.g===type;
+  const go=btn(W.busy?"A procurar…":"Procurar em todo o mundo",null,()=>ask(false));go.disabled=W.busy;
+  box.append(el("h3","Base de dados Open Library"),el("p","Milhões de livros. Escreve na pesquisa acima e toca no botão","note"),go);
+  if(W.err)box.append(el("p",W.err,"note"));
+  if(!same||!W.page)return;
+  box.append(el("p",W.total+" resultados","note"));
+  W.list.forEach(b=>{const c=card(b);if(/^\/works\/OL\d+W$/.test(b.key)){const l=el("a","Ver ficha e descrição");l.href="https://openlibrary.org"+b.key;l.target="_blank";l.rel="noopener";l.style.cssText="display:inline-block;color:var(--acc);margin-top:8px";c.querySelector(".info").append(l)}box.append(c)});
+  if(W.list.length<W.total&&!W.busy)box.append(btn("Mais resultados",null,()=>ask(true)))}
+function extra(box){
+  const mine=found.filter(b=>!type||b.g===type);
+  if(mine.length){box.append(el("h3","Novas sugestões"),el("p","Geradas por IA, confirma os dados antes de comprar. Ficam guardadas quando as marcas","note"));mine.forEach(b=>box.append(card(b)))}
+  if(!ai)return;
+  const go=btn(busy?"A procurar…":"Pedir mais sugestões",null,more10);go.disabled=busy;box.append(go);
+  if(msg)box.append(el("p",msg,"note"))}
+async function more10(){
+  busy=true;msg="";render();
+  const g=type,known=all().concat(found).filter(b=>!g||b.g===g).map(b=>b.t).join("; "),want=q.trim();
+  try{
+    const res=await ai.json("Sugere 10 livros reais, publicados, de preferência com edição em português de Portugal. Género: "+(g||"variados")+(want?". Pedido da leitora: "+want:"")+". Não repitas: "+known+'. Responde só com um array JSON de objetos {"t":título,"a":autor,"g":um de '+JSON.stringify(TYPES)+',"d":descrição de duas frases sem spoilers em português de Portugal}. Se não tiveres a certeza de um livro, não o incluas',{cache:false});
+    const seen=new Set(all().concat(found).map(b=>norm(id(b))));
+    const ok=(Array.isArray(res)?res:[]).filter(b=>b&&typeof b.t==="string"&&typeof b.a==="string"&&typeof b.d==="string").map(b=>({t:b.t,a:b.a,d:b.d,g:g||(TYPES.includes(b.g)?b.g:"Outros")})).filter(b=>!seen.has(norm(id(b))));
+    found=found.concat(ok);q="";if(!ok.length)msg="Não vieram livros novos, tenta outra vez"
+  }catch(e){msg="Não foi possível pedir sugestões agora, tenta mais tarde"}
+  busy=false;render()}
+function field(tag,label,ph){const e=el(tag);e.setAttribute("aria-label",label);if(ph)e.placeholder=ph;return e}
+function more(view){
+  const t=field("input","Título","Título"),a=field("input","Autor","Autor"),g=field("select","Género"),ds=field("textarea","Descrição","Descrição curta (opcional)"),m=el("p","","note");
+  TYPES.forEach(x=>g.append(el("option",x)));
+  view.append(el("h3","Adicionar um livro"),t,a,g,ds,btn("Adicionar a Quero ler",null,()=>{
+    const b={t:t.value.trim(),a:a.value.trim()||"Autor desconhecido",g:g.value,d:ds.value.trim()};
+    if(!b.t){m.textContent="Escreve o título";return}
+    if(all().some(o=>id(o).toLowerCase()===id(b).toLowerCase())){m.textContent="Esse livro já existe";return}
+    S.own.push(b);S.books[id(b)]={st:"want"};save();t.value=a.value=ds.value="";m.textContent="Adicionado"}),m);
+  const box=field("textarea","Cópia de segurança","Para repor, cola aqui a tua cópia"),n=el("p","","note");box.rows=4;
+  const r=el("div",null,"acts");
+  r.append(btn("Copiar cópia",null,()=>{box.value=JSON.stringify(S);
+      const fail=()=>{box.select();n.textContent="Seleciona o texto e copia à mão"};
+      try{navigator.clipboard.writeText(box.value).then(()=>n.textContent="Copiado. Cola nas Notas do iPhone",fail)}catch(e){fail()}}),
+    btn("Repor",null,()=>{let d;try{d=JSON.parse(box.value)}catch(e){}
+      if(!valid(d)){n.textContent="O texto colado não é uma cópia válida";return}
+      Object.assign(S.books,d.books);const have=new Set(S.own.map(id));S.own.push(...d.own.filter(b=>!have.has(id(b))));save();n.textContent="Cópia reposta"}));
+  view.append(el("h3","Cópia de segurança"),el("p","As escolhas ficam guardadas neste telemóvel. Faz uma cópia de vez em quando, para não as perderes se limpares os dados ou mudares de iPhone","note"),box,r,n)}
+render();
+if(window.claude&&window.claude.use)window.claude.use("sample").then(x=>{ai=x;render()});
+</script>
