@@ -142,13 +142,17 @@ async function ask(more){
   if(!more)W={q:q0,g,list:[],page:0,total:0,busy:false,err:""};
   const R=W;R.busy=true;R.err="";render();
   try{
-    const res=await fetch("https://openlibrary.org/search.json?"+new URLSearchParams({q:q0||(SUBJ[g]?"subject:\""+SUBJ[g]+"\" language:por":"language:por"),...(q0?{}:{sort:"readinglog"}),lang:"pt",limit:30,page,fields:"key,title,author_name,first_publish_year,cover_i,editions,editions.title,editions.language"}));
-    if(!res.ok)throw 0;
+    let res,why="";
+    try{res=await fetch("https://openlibrary.org/search.json?"+new URLSearchParams({q:q0||(SUBJ[g]?"subject:\""+SUBJ[g]+"\" language:por":"language:por"),...(q0?{}:{sort:"readinglog"}),lang:"pt",limit:30,page,fields:"key,title,author_name,first_publish_year,cover_i,editions,editions.title,editions.language"}));
+      if(!res.ok)why="erro "+res.status}catch(e){why="sem resposta"}
+    if(why){
+      res=await fetch("https://openlibrary.org/search.json?"+new URLSearchParams({q:q0||"subject:"+(SUBJ[g]||"fiction").split(" ").pop(),limit:20,page,fields:"key,title,author_name,first_publish_year,cover_i"}));
+      if(!res.ok)throw new Error("erro "+res.status)}
     const d=await res.json();
     R.page=page;R.total=d.numFound||0;
     R.list=R.list.concat((d.docs||[]).filter(x=>x.title).map(x=>{const e=x.editions&&x.editions.docs&&x.editions.docs[0];
       return{t:e&&e.title&&(e.language||[]).includes("por")?e.title:x.title,a:(x.author_name||["Autor desconhecido"])[0],g:g||"Outros",d:x.first_publish_year?"Primeira publicação em "+x.first_publish_year:"",key:x.key,img:Number.isInteger(x.cover_i)?"https://covers.openlibrary.org/b/id/"+x.cover_i+"-M.jpg":""}}));
-  }catch(e){R.err="Não foi possível contactar a base de dados. Verifica a ligação e tenta outra vez"}
+  }catch(e){R.err="Não foi possível contactar a base de dados ("+(/^erro/.test(e.message)?e.message:"sem resposta")+"). Tenta outra vez daqui a pouco"}
   R.busy=false;render()}
 function world(box){
   const same=W.q===q.trim()&&W.g===type;
@@ -175,7 +179,7 @@ function wantCover(b,s){
   s.book=b;watch.observe(s)}
 async function findCover(b){
   const author=b.a.split(/ e | & /)[0];
-  const res=await fetch("https://openlibrary.org/search.json?"+new URLSearchParams({q:b.t+" "+author,lang:"pt",limit:5,fields:"title,author_name,cover_i,editions,editions.title,editions.language,editions.cover_i"}));
+  const res=await fetch("https://openlibrary.org/search.json?"+new URLSearchParams({q:b.t+" "+author,limit:5,fields:"title,author_name,cover_i"}));
   if(!res.ok)throw 0;
   const d=await res.json(),last=norm(author).split(" ").pop(),title=norm(b.t);
   for(const x of d.docs||[]){
@@ -229,7 +233,7 @@ function more(view){
     btn("Repor",null,()=>{let d;try{d=JSON.parse(box.value)}catch(e){}
       if(!valid(d)){n.textContent="O texto colado não é uma cópia válida";return}
       Object.assign(S.books,d.books);const have=new Set(S.own.map(id));S.own.push(...d.own.filter(b=>!have.has(id(b))));save();n.textContent="Cópia reposta"}));
-  view.append(el("h3","Cópia de segurança"),el("p","As escolhas ficam guardadas neste telemóvel. Faz uma cópia de vez em quando, para não as perderes se limpares os dados ou mudares de iPhone","note"),box,r,n,el("p","Versão 4 de 31 de dezembro","note"))}
+  view.append(el("h3","Cópia de segurança"),el("p","As escolhas ficam guardadas neste telemóvel. Faz uma cópia de vez em quando, para não as perderes se limpares os dados ou mudares de iPhone","note"),box,r,n,el("p","Versão 5 de 31 de dezembro","note"))}
 render();
 if(window.claude&&window.claude.use)window.claude.use("sample").then(x=>{ai=x;render()});
 </script>
