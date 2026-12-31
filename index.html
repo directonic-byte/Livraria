@@ -53,7 +53,8 @@ h3{font-size:17px;font-weight:700}
 .acts{gap:2px;flex-wrap:wrap}
 .acts button{display:inline-flex;align-items:center;gap:3px;border:0;background:none;border-radius:20px;padding:6px 5px;font-size:12px;min-height:36px;white-space:nowrap}
 .acts svg{width:15px;height:15px}
-.acts button[aria-pressed="true"],.acts .fav[aria-pressed="true"]{background:var(--g);color:#fff}
+.acts button[aria-pressed="true"],.acts .fav[aria-pressed="true"]{background:none;color:color-mix(in srgb,var(--g) 80%,var(--ink));font-weight:700}
+.acts button[aria-pressed="true"]:nth-child(2) svg{fill:currentColor}
 .acts button[aria-pressed="true"] svg.heart{fill:currentColor}
 svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 nav svg{display:block;margin:0 auto 4px;width:22px;height:22px}
@@ -277,7 +278,7 @@ function more(view){
     btn("Repor",null,()=>{let d;try{d=JSON.parse(box.value)}catch(e){}
       if(!valid(d)){n.textContent="O texto colado não é uma cópia válida";return}
       Object.assign(S.books,d.books);const have=new Set(S.own.map(id));S.own.push(...d.own.filter(b=>!have.has(id(b))));save();n.textContent="Cópia reposta"}));
-  view.append(el("h3","Cópia de segurança"),el("p","As escolhas ficam guardadas neste telemóvel. Faz uma cópia de vez em quando, para não as perderes se limpares os dados ou mudares de iPhone","note"),box,r,n,el("p","Versão 14 de 31 de dezembro","note"))}
+  view.append(el("h3","Cópia de segurança"),el("p","As escolhas ficam guardadas neste telemóvel. Faz uma cópia de vez em quando, para não as perderes se limpares os dados ou mudares de iPhone","note"),box,r,n,el("p","Versão 15 de 31 de dezembro","note"))}
 render();
 if(window.claude&&window.claude.use)window.claude.use("sample").then(x=>{ai=x;render()});
 </script>
