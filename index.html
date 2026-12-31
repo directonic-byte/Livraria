@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <style>
 /* uma coluna, separadores fixos em baixo, cada livro com a sua lombada */
-:root{--bg:#f6f6f9;--card:#fff;--ink:#1c2138;--muted:#5a667c;--line:#d8dee8;--acc:#a3173a;--on:#fff;--fav:#b4235a}
+:root{--bg:#f6f6f9;--card:#fff;--ink:#1c2138;--muted:#5a667c;--line:#d8dee8;--acc:#b23760;--on:#fff;--fav:#b4235a}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1624;--card:#19233a;--ink:#e8edf6;--muted:#9fabc2;--line:#2c3852;--acc:#ff8fa8;--on:#0f1624;--fav:#ff7fac;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#0f1624;--card:#19233a;--ink:#e8edf6;--muted:#9fabc2;--line:#2c3852;--acc:#ff8fa8;--on:#0f1624;--fav:#ff7fac;color-scheme:dark}
 body{background:var(--bg);color:var(--ink);font:16px/1.4 Inter,-apple-system,system-ui,sans-serif}
@@ -59,8 +59,14 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 nav svg{display:block;margin:0 auto 4px;width:22px;height:22px}
 nav button[aria-pressed="true"]{background:none;color:var(--acc);font-weight:700}
 nav button{white-space:nowrap;font-size:11px}
+header{display:flex;align-items:center;gap:10px;background:#c2416b;color:#fff;margin:-20px calc(-1*max(16px,env(safe-area-inset-right,0px))) 14px calc(-1*max(16px,env(safe-area-inset-left,0px)));padding:14px 16px;border-radius:0 0 22px 22px;font-size:24px;font-weight:800}
+header svg{width:36px;height:36px;stroke:none}
+header svg [fill="#fff"]{fill:#fff}header svg [fill="#c2416b"]{fill:#c2416b}
+button.world{width:100%;border-radius:22px;border:1.5px solid var(--acc);color:var(--acc);font-weight:600;margin-bottom:4px}
+main header{padding-top:calc(14px + env(safe-area-inset-top,0px))}
 </style>
 <main>
+<header><svg viewBox="0 0 180 180" aria-hidden="true"><rect width="180" height="180" rx="40" fill="#fff"/><rect x="42" y="32" width="96" height="118" rx="10" fill="#c2416b"/><path d="M90 118S62 101 62 80c0-17 21-22 28-8 7-14 28-9 28 8 0 21-28 38-28 38z" fill="#fff"/><rect x="54" y="32" width="5" height="118" fill="#fff"/></svg><span>Livraria</span></header>
 <h1 id="h"></h1>
 <p id="warn" hidden>Este navegador não está a deixar guardar, por isso as escolhas perdem-se ao fechar</p>
 <div id="view"></div>
@@ -72,7 +78,7 @@ const TOP={"Bertrand": [{"t": "Murdoku: 80 Crimes para Resolver", "a": "Manuel G
 const ICON={sug:'<circle cx="12" cy="12" r="9"/><path d="M16 8l-2.5 5.5L8 16l2.5-5.5z"/>',top:'<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/>',fav:'<path d="M12 20S3.5 15 3.5 9A4.5 4.5 0 0112 6.6 4.5 4.5 0 0120.500 9c0 6-8.500 11-8.500 11z"/>',want:'<path d="M6 3h12v18l-6-4-6 4z"/>',read:'<circle cx="12" cy="12" r="9"/><path d="M8 12.500l3 3 5-6"/>',more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'};
 function icon(k){const v=document.createElement("span");v.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"'+(k==="fav"?' class="heart"':"")+'>'+ICON[k]+'</svg>';return v.firstChild||v}
 const TYPES=Object.keys(CAT),COL=["#b4235a","#2f4858","#5b3f8c","#0f6f7e","#2e7d4f","#94560f","#3f559e","#66751f","#5a667c"];
-const TABS=[["sug","✦","Sugestões"],["top","★","Top 2026"],["fav","♥","Favoritos"],["want","☐","Quero ler"],["read","✓","Já li"],["more","⋯","Mais"]];
+const TABS=[["sug","✦","Sugestões"],["top","★","Top Vendas"],["fav","♥","Favoritos"],["want","☐","Quero ler"],["read","✓","Já li"],["more","⋯","Mais"]];
 const KEY="estante.v1";
 let S={books:{},own:[]},tab="sug",type="",shop="Bertrand",q="",found=[],ai=null,msg="",busy=false,W={q:"",g:"",list:[],page:0,total:0,busy:false,err:""};
 const $=id=>document.getElementById(id);
@@ -88,7 +94,7 @@ function card(b){
   const v=S.books[id(b)]||{},c=el("article",null,"book"),s=el("div",null,"cover"),i=el("div",null,"info"),a=el("div",null,"acts");
   const col=COL[TYPES.indexOf(b.g)]||COL[8];c.style.setProperty("--g",col);s.style.background=col;
   s.append(el("b",b.t),el("span",b.a));
-  if(b.img){const im=el("img");im.alt="";im.loading="lazy";im.onerror=()=>im.remove();im.src=b.img;s.append(im)}
+  if(b.img)putImg(s,b.img);else wantCover(b,s);
   a.append(btn("Favorito",!!v.fav,()=>set(b,{fav:!v.fav}),"fav"),
     btn("Quero ler",v.st==="want",()=>set(b,{st:v.st==="want"?"":"want"})),
     btn("Já li",v.st==="read",()=>set(b,{st:v.st==="read"?"":"read"})));
@@ -101,6 +107,7 @@ function meta(b){const p=el("p",b.a+" · ");p.append(el("span",b.g,"genre"));ret
 function render(){
   const y=scrollY,view=$("view");
   view.textContent="";
+  $("h").hidden=tab==="sug";
   $("h").textContent=TABS.find(t=>t[0]===tab)[2];
   $("nav").textContent="";
   TABS.forEach(([k,ic,n])=>{const b=btn("",tab===k,()=>{tab=k;render();scrollTo(0,0)});b.append(icon(k),n);$("nav").append(b)});
@@ -112,15 +119,16 @@ function render(){
     view.append(sel);
     if(tab==="top"){const r=el("div",null,"chips");Object.keys(TOP).forEach(k=>r.append(btn(k,k===shop,()=>{shop=k;render()})));view.append(r,el("p",shop==="Wook"?"10 mais vendidos de 2026 na Wook, lista de 19 de novembro":"10 primeiros da lista de 2026 da Bertrand, consultada a 30 de dezembro","note"))}
     const search=field("input","Procurar","Procurar por título, autor ou tema"),box=el("div");
-    search.type="search";search.value=q;view.append(search,box);
+    search.type="search";search.enterKeyHint="search";search.onkeydown=e=>{if(e.key==="Enter"&&tab==="sug"){search.blur();ask(false)}};search.value=q;view.append(search,box);
     const draw=()=>{box.textContent="";
     let list=tab==="top"?TOP[shop].map((b,i)=>Object.assign({rank:i+1},b)).filter(b=>!type||b.g===type):all().filter(b=>{if(type&&b.g!==type)return false;if(tab==="sug")return TYPES.includes(b.g)&&!S.own.some(o=>id(o)===id(b));const v=S.books[id(b)];return v&&(tab==="fav"?v.fav:v.st===tab)});
     const n=norm(q.trim());
+    if(tab==="sug")world(box);
     if(n)list=list.filter(b=>norm(b.t+" "+b.a+" "+(b.d||"")).includes(n));
     if(!list.length)box.append(el("p",n?"Nada encontrado nesta lista":"Ainda não há livros aqui","empty"));
     else box.append(el("p",list.length+(list.length===1?" livro":" livros"),"note"));
     list.forEach(b=>box.append(card(b)));
-    if(tab==="sug"){world(box);extra(box)}};
+    if(tab==="sug")extra(box)};
     search.oninput=()=>{q=search.value;draw()};
     draw();
   }
@@ -144,12 +152,48 @@ async function ask(more){
 function world(box){
   const same=W.q&&W.q===q.trim()&&W.g===type;
   const go=btn(W.busy?"A procurar…":"Procurar em todo o mundo",null,()=>ask(false));go.disabled=W.busy;
-  box.append(el("h3","Base de dados Open Library"),el("p","Milhões de livros. Escreve na pesquisa acima e toca no botão","note"),go);
+  go.className="world";box.append(go);
   if(W.err)box.append(el("p",W.err,"note"));
   if(!same||!W.page)return;
   box.append(el("p",W.total+" resultados","note"));
+  if(W.list.length)box.append(el("h3","Resultados mundiais"));
   W.list.forEach(b=>{const c=card(b);if(/^\/works\/OL\d+W$/.test(b.key)){const l=el("a","Ver ficha e descrição");l.href="https://openlibrary.org"+b.key;l.target="_blank";l.rel="noopener";l.style.cssText="display:inline-block;color:var(--acc);margin-top:8px";c.querySelector(".info").append(l)}box.append(c)});
-  if(W.list.length<W.total&&!W.busy)box.append(btn("Mais resultados",null,()=>ask(true)))}
+  if(W.list.length<W.total&&!W.busy)box.append(btn("Mais resultados",null,()=>ask(true)));
+  box.append(el("h3","Sugestões da app"))}
+const CK="estante.capas.v1";
+let covers={},queue=[],working=false,watch=null;
+try{const c=JSON.parse(localStorage.getItem(CK));if(c&&typeof c==="object")covers=c}catch(e){}
+const coverUrl=n=>"https://covers.openlibrary.org/b/id/"+n+"-M.jpg";
+function putImg(s,url){if(s.querySelector("img"))return;const im=el("img");im.alt="";im.onerror=()=>im.remove();im.src=url;s.append(im)}
+function wantCover(b,s){
+  const k=id(b),n=covers[k];
+  if(n!==undefined){if(Number.isInteger(n)&&n>0)putImg(s,coverUrl(n));return}
+  if(!("IntersectionObserver" in window))return;
+  if(!watch)watch=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){watch.unobserve(e.target);queue.push(e.target)}});work()},{rootMargin:"200px"});
+  s.book=b;watch.observe(s)}
+async function findCover(b){
+  const author=b.a.split(/ e | & /)[0];
+  const res=await fetch("https://openlibrary.org/search.json?"+new URLSearchParams({q:b.t+" "+author,lang:"pt",limit:5,fields:"title,author_name,cover_i,editions,editions.title,editions.language,editions.cover_i"}));
+  if(!res.ok)throw 0;
+  const d=await res.json(),last=norm(author).split(" ").pop(),title=norm(b.t);
+  for(const x of d.docs||[]){
+    const e=(x.editions&&x.editions.docs&&x.editions.docs[0])||{};
+    const sameAuthor=(x.author_name||[]).some(a=>norm(a).includes(last));
+    const sameTitle=norm(e.title||"")===title||norm(x.title||"")===title;
+    if(!sameAuthor&&!sameTitle)continue;
+    const n=(e.language||[]).includes("por")&&e.cover_i||x.cover_i||e.cover_i;
+    if(Number.isInteger(n)&&n>0)return n}
+  return 0}
+async function work(){
+  if(working)return;working=true;
+  while(queue.length){
+    const s=queue.shift();if(!s.isConnected)continue;
+    const k=id(s.book);
+    if(covers[k]===undefined){
+      try{covers[k]=await findCover(s.book);try{localStorage.setItem(CK,JSON.stringify(covers))}catch(e){}}catch(e){}
+      await new Promise(r=>setTimeout(r,1000))}
+    if(covers[k]>0)document.querySelectorAll(".cover").forEach(c=>{if(c.book&&id(c.book)===k)putImg(c,coverUrl(covers[k]))})}
+  working=false}
 function extra(box){
   const mine=found.filter(b=>!type||b.g===type);
   if(mine.length){box.append(el("h3","Novas sugestões"),el("p","Geradas por IA, confirma os dados antes de comprar. Ficam guardadas quando as marcas","note"));mine.forEach(b=>box.append(card(b)))}
@@ -183,7 +227,7 @@ function more(view){
     btn("Repor",null,()=>{let d;try{d=JSON.parse(box.value)}catch(e){}
       if(!valid(d)){n.textContent="O texto colado não é uma cópia válida";return}
       Object.assign(S.books,d.books);const have=new Set(S.own.map(id));S.own.push(...d.own.filter(b=>!have.has(id(b))));save();n.textContent="Cópia reposta"}));
-  view.append(el("h3","Cópia de segurança"),el("p","As escolhas ficam guardadas neste telemóvel. Faz uma cópia de vez em quando, para não as perderes se limpares os dados ou mudares de iPhone","note"),box,r,n)}
+  view.append(el("h3","Cópia de segurança"),el("p","As escolhas ficam guardadas neste telemóvel. Faz uma cópia de vez em quando, para não as perderes se limpares os dados ou mudares de iPhone","note"),box,r,n,el("p","Versão 2 de 31 de dezembro","note"))}
 render();
 if(window.claude&&window.claude.use)window.claude.use("sample").then(x=>{ai=x;render()});
 </script>
