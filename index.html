@@ -104,6 +104,11 @@ function card(b){
     a.append(d)}
   i.append(el("h3",(b.rank?b.rank+". ":"")+b.t),meta(b));if(b.d)i.append(el("p",b.d,"desc"));i.append(a);c.append(s,i);return c}
 function meta(b){const p=el("p",b.a+" · ");p.append(el("span",b.g,"genre"));return p}
+let WEEK={date:"2026-12-31",books:[["O Palácio das Lágrimas","José Rodrigues dos Santos"],["O Jantar","Freida McFadden"],["O Século dos Imbecis","Valter Hugo Mãe"],["As Flores que o Inverno Deixou","Raul Minh'alma"],["Queres Saber um Segredo?","Freida McFadden"],["A Bruxa","Freida McFadden"],["Menina Alzira","José Luís Peixoto"],["Verity","Colleen Hoover"],["A Carpideira","Camilla Läckberg"],["Se o Amor Fosse Perfeito","Ana Huang"]].map(([t,a])=>({t,a}))};
+function weekly(){const known=all(),plain=x=>x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  return WEEK.books.map((b,i)=>Object.assign({},known.find(o=>plain(o.t)===plain(b.t))||{t:b.t,a:b.a,g:"Outros",d:""},{rank:i+1}))}
+fetch("https://raw.githubusercontent.com/directonic-byte/Livraria/main/top.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{
+  if(d&&/^\d{4}-\d\d-\d\d$/.test(d.date)&&d.date>=WEEK.date&&Array.isArray(d.books)&&d.books.length===10&&d.books.every(b=>b&&typeof b.t==="string"&&typeof b.a==="string")){WEEK=d;if(tab==="top")render()}}).catch(()=>{});
 function render(){
   const y=scrollY,view=$("view");
   view.textContent="";
@@ -117,12 +122,12 @@ function render(){
     [["","Todos os géneros"],...TYPES.map(g=>[g,g])].forEach(([v,n])=>{const o=el("option",n);o.value=v;sel.append(o)});
     sel.value=type;sel.onchange=()=>{type=sel.value;render()};
     if(tab!=="top")view.append(sel);
-    if(tab==="top"){const r=el("div",null,"chips");Object.keys(TOP).forEach(k=>r.append(btn(k,k===shop,()=>{shop=k;render()})));view.append(r,el("p",shop==="Wook"?"10 mais vendidos de 2026 na Wook, lista de 19 de novembro":"10 primeiros da lista de 2026 da Bertrand, consultada a 30 de dezembro","note"))}
+    if(tab==="top")view.append(el("p","Top 10 semanal em Portugal, segundo o Portal da Literatura. Lista lida a "+WEEK.date.split("-").reverse().join("/"),"note"));
     const search=field("input","Procurar","Procurar por título, autor ou tema"),box=el("div");
-    search.type="search";search.enterKeyHint="search";search.onkeydown=e=>{if(e.key==="Enter"&&tab==="sug"){search.blur();ask(false)}};search.value=q;view.append(search,box);
+    search.type="search";search.enterKeyHint="search";search.onkeydown=e=>{if(e.key==="Enter"&&tab==="sug"){search.blur();ask(false)}};search.value=q;if(tab==="top")view.append(box);else view.append(search,box);
     const draw=()=>{box.textContent="";
-    let list=tab==="top"?TOP[shop].map((b,i)=>Object.assign({rank:i+1},b)):all().filter(b=>{if(type&&b.g!==type)return false;if(tab==="sug")return TYPES.includes(b.g)&&!S.own.some(o=>id(o)===id(b));const v=S.books[id(b)];return v&&(tab==="fav"?v.fav:v.st===tab)});
-    const n=norm(q.trim());
+    let list=tab==="top"?weekly():all().filter(b=>{if(type&&b.g!==type)return false;if(tab==="sug")return TYPES.includes(b.g)&&!S.own.some(o=>id(o)===id(b));const v=S.books[id(b)];return v&&(tab==="fav"?v.fav:v.st===tab)});
+    const n=tab==="top"?"":norm(q.trim());
     if(tab==="sug")world(box);
     if(n)list=list.filter(b=>norm(b.t+" "+b.a+" "+(b.d||"")).includes(n));
     if(!list.length)box.append(el("p",n?"Nada encontrado nesta lista":"Ainda não há livros aqui","empty"));
@@ -272,7 +277,7 @@ function more(view){
     btn("Repor",null,()=>{let d;try{d=JSON.parse(box.value)}catch(e){}
       if(!valid(d)){n.textContent="O texto colado não é uma cópia válida";return}
       Object.assign(S.books,d.books);const have=new Set(S.own.map(id));S.own.push(...d.own.filter(b=>!have.has(id(b))));save();n.textContent="Cópia reposta"}));
-  view.append(el("h3","Cópia de segurança"),el("p","As escolhas ficam guardadas neste telemóvel. Faz uma cópia de vez em quando, para não as perderes se limpares os dados ou mudares de iPhone","note"),box,r,n,el("p","Versão 13 de 31 de dezembro","note"))}
+  view.append(el("h3","Cópia de segurança"),el("p","As escolhas ficam guardadas neste telemóvel. Faz uma cópia de vez em quando, para não as perderes se limpares os dados ou mudares de iPhone","note"),box,r,n,el("p","Versão 14 de 31 de dezembro","note"))}
 render();
 if(window.claude&&window.claude.use)window.claude.use("sample").then(x=>{ai=x;render()});
 </script>
