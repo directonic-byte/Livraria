@@ -207,6 +207,11 @@ async function work(){
     if(covers[k]>0)document.querySelectorAll(".cover").forEach(c=>{if(c.book&&id(c.book)===k)putImg(c,coverUrl(covers[k]))})}
   working=false}
 let dq=[],dbusy=false,dwatch=null;
+const DK="estante.desc.v1";
+let descs={};
+try{const x=JSON.parse(localStorage.getItem(DK));if(x&&typeof x==="object")descs=x}catch(e){}
+function keep(key,text){descs[key]=text;const k=Object.keys(descs);if(k.length>500)delete descs[k[0]];try{localStorage.setItem(DK,JSON.stringify(descs))}catch(e){}}
+function useDesc(b,p,text){b.full=true;b.d=text||"Sem descrição disponível";p.textContent=b.d;const mine=S.own.find(o=>id(o)===id(b));if(mine&&text){mine.d=text;save()}}
 function shortText(d){
   const t=String((d&&d.value)||d||"").split(/\(\[source|\[source|\n-{3,}/i)[0].replace(/\[([^\]]+)\]\([^)]*\)/g,"$1").replace(/\[([^\]]+)\]\[\d+\]/g,"$1").replace(/[*_]{2}/g,"").replace(/\s+/g," ").trim();
   if(!t)return "";
@@ -216,6 +221,7 @@ function descButton(b,c){
   if(b.full)return;
   const p=c.querySelector(".desc")||c.querySelector(".acts").insertAdjacentElement("beforebegin",el("p","","desc"));
   p.textContent="A carregar descrição…";
+  if(typeof descs[b.key]==="string"){useDesc(b,p,descs[b.key]);return}
   c.book=b;
   if(!("IntersectionObserver" in window)){dq.push(c);dwork();return}
   if(!dwatch)dwatch=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){dwatch.unobserve(e.target);dq.push(e.target)}});dwork()},{rootMargin:"300px"});
@@ -229,8 +235,7 @@ async function dwork(){
       const res=await fetch("https://openlibrary.org"+b.key+".json");
       if(!res.ok)throw 0;
       const text=shortText((await res.json()).description);
-      b.full=true;b.d=text||"Sem descrição disponível";p.textContent=b.d;
-      const mine=S.own.find(o=>id(o)===id(b));if(mine&&text){mine.d=text;save()}
+      keep(b.key,text);useDesc(b,p,text);
     }catch(e){p.textContent="Descrição indisponível de momento"}
     await new Promise(r=>setTimeout(r,1000))}
   dbusy=false}
@@ -267,7 +272,7 @@ function more(view){
     btn("Repor",null,()=>{let d;try{d=JSON.parse(box.value)}catch(e){}
       if(!valid(d)){n.textContent="O texto colado não é uma cópia válida";return}
       Object.assign(S.books,d.books);const have=new Set(S.own.map(id));S.own.push(...d.own.filter(b=>!have.has(id(b))));save();n.textContent="Cópia reposta"}));
-  view.append(el("h3","Cópia de segurança"),el("p","As escolhas ficam guardadas neste telemóvel. Faz uma cópia de vez em quando, para não as perderes se limpares os dados ou mudares de iPhone","note"),box,r,n,el("p","Versão 11 de 31 de dezembro","note"))}
+  view.append(el("h3","Cópia de segurança"),el("p","As escolhas ficam guardadas neste telemóvel. Faz uma cópia de vez em quando, para não as perderes se limpares os dados ou mudares de iPhone","note"),box,r,n,el("p","Versão 12 de 31 de dezembro","note"))}
 render();
 if(window.claude&&window.claude.use)window.claude.use("sample").then(x=>{ai=x;render()});
 </script>
