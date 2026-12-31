@@ -134,14 +134,15 @@ function render(){
   }
   scrollTo(0,y)}
 const norm=x=>x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const SUBJ={"Romance":"romance","Policial":"detective","Fantasia":"fantasy","Ficção científica":"science fiction","Portugueses":"portuguese fiction","Clássicos":"classic literature","Não ficção":"biography","Crescimento pessoal":"self-help"};
 async function ask(more){
   const q0=q.trim(),g=type;
-  if(!q0){W.err="Escreve um título, autor ou tema na pesquisa";render();return}
+  if(!q0&&!SUBJ[g]){W.err="Escreve um título, autor ou tema na pesquisa";render();return}
   const page=more?W.page+1:1;
   if(!more)W={q:q0,g,list:[],page:0,total:0,busy:false,err:""};
   const R=W;R.busy=true;R.err="";render();
   try{
-    const res=await fetch("https://openlibrary.org/search.json?"+new URLSearchParams({q:q0,lang:"pt",limit:30,page,fields:"key,title,author_name,first_publish_year,cover_i,editions,editions.title,editions.language"}));
+    const res=await fetch("https://openlibrary.org/search.json?"+new URLSearchParams({q:q0||"subject:\""+SUBJ[g]+"\" language:por",...(q0?{}:{sort:"readinglog"}),lang:"pt",limit:30,page,fields:"key,title,author_name,first_publish_year,cover_i,editions,editions.title,editions.language"}));
     if(!res.ok)throw 0;
     const d=await res.json();
     R.page=page;R.total=d.numFound||0;
@@ -150,13 +151,14 @@ async function ask(more){
   }catch(e){R.err="Não foi possível contactar a base de dados. Verifica a ligação e tenta outra vez"}
   R.busy=false;render()}
 function world(box){
-  const same=W.q&&W.q===q.trim()&&W.g===type;
+  const same=W.q===q.trim()&&W.g===type;
+  if(!q.trim()&&SUBJ[type]&&!same){const want=type;setTimeout(()=>{if(tab==="sug"&&type===want&&!q.trim()&&!(W.g===want&&W.q===""))ask(false)},0)}
   const go=btn(W.busy?"A procurar…":"Procurar em todo o mundo",null,()=>ask(false));go.disabled=W.busy;
   go.className="world";box.append(go);
   if(W.err)box.append(el("p",W.err,"note"));
   if(!same||!W.page)return;
   box.append(el("p",W.total+" resultados","note"));
-  if(W.list.length)box.append(el("h3","Resultados mundiais"));
+  if(W.list.length)box.append(el("h3",W.q?"Resultados mundiais":"Mais de "+W.g+" na base mundial"));
   W.list.forEach(b=>{const c=card(b);if(/^\/works\/OL\d+W$/.test(b.key)){const l=el("a","Ver ficha e descrição");l.href="https://openlibrary.org"+b.key;l.target="_blank";l.rel="noopener";l.style.cssText="display:inline-block;color:var(--acc);margin-top:8px";c.querySelector(".info").append(l)}box.append(c)});
   if(W.list.length<W.total&&!W.busy)box.append(btn("Mais resultados",null,()=>ask(true)));
   box.append(el("h3","Sugestões da app"))}
@@ -227,7 +229,7 @@ function more(view){
     btn("Repor",null,()=>{let d;try{d=JSON.parse(box.value)}catch(e){}
       if(!valid(d)){n.textContent="O texto colado não é uma cópia válida";return}
       Object.assign(S.books,d.books);const have=new Set(S.own.map(id));S.own.push(...d.own.filter(b=>!have.has(id(b))));save();n.textContent="Cópia reposta"}));
-  view.append(el("h3","Cópia de segurança"),el("p","As escolhas ficam guardadas neste telemóvel. Faz uma cópia de vez em quando, para não as perderes se limpares os dados ou mudares de iPhone","note"),box,r,n,el("p","Versão 2 de 31 de dezembro","note"))}
+  view.append(el("h3","Cópia de segurança"),el("p","As escolhas ficam guardadas neste telemóvel. Faz uma cópia de vez em quando, para não as perderes se limpares os dados ou mudares de iPhone","note"),box,r,n,el("p","Versão 3 de 31 de dezembro","note"))}
 render();
 if(window.claude&&window.claude.use)window.claude.use("sample").then(x=>{ai=x;render()});
 </script>
